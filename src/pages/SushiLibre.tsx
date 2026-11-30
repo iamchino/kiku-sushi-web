@@ -6,6 +6,8 @@ import NavbarV2 from "@/components/kiku-v2/NavbarV2";
 import FooterV2 from "@/components/kiku-v2/FooterV2";
 import { useLenisScroll } from "@/hooks/useLenisScroll";
 import { useLibreConfig, formatPesos } from "@/hooks/useLibreConfig";
+import { useLibreHorario } from "@/hooks/useLibreHorario";
+import { rangoDiasLargo } from "@/lib/diasAbiertos";
 import ambiance from "@/assets/ambiance.webp";
 
 /** Sección con reveal al entrar en viewport */
@@ -36,6 +38,7 @@ const CTA_CLASSES =
 const SushiLibre = () => {
   useLenisScroll();
   const cfg = useLibreConfig();
+  const horario = useLibreHorario();
 
   useEffect(() => {
     document.body.classList.add("v2-root");
@@ -270,11 +273,12 @@ const SushiLibre = () => {
               style={{ borderRadius: "24px", boxShadow: "0 0 70px hsla(270, 50%, 50%, 0.18)" }}
             >
               <h3 className="font-display text-2xl md:text-3xl mb-4">Disponibilidad</h3>
+              {/* Días y horario: se cargan en el dashboard (Configuración → Reservas → «Kiku Libre»). */}
               <p className="v2-text-muted mb-1.5">
-                <span className="v2-text font-medium">Miércoles y Jueves</span> de cada mes
+                <span className="v2-text font-medium">{rangoDiasLargo(horario.dias, true)}</span> de cada mes
               </p>
               <p className="text-sm v2-text-muted">
-                De 20:00 a 23:40 hs (cierra la barra de sushi)
+                {horario.texto}
               </p>
             </div>
           </Reveal>
