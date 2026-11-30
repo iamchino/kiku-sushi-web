@@ -11,7 +11,8 @@ import { supabase } from "@/lib/supabase";
 import { hoyArgentinaISO, sumarDiasISO, turnoReservable } from "@/lib/horaArgentina";
 import { useLibreConfig, formatPesos as fmtPesos } from "@/hooks/useLibreConfig";
 import { useLibreHorario } from "@/hooks/useLibreHorario";
-import { diasDeKikuLibre, turnosDeKikuLibre } from "@/lib/kikuLibreHorario";
+import { useOmakaseHorario } from "@/hooks/useOmakaseHorario";
+import { diasDeExperiencia, turnosDeExperiencia } from "@/lib/experienciasHorario";
 import { rangoDiasLargo } from "@/lib/diasAbiertos";
 import { useOmakasePrecio, formatPesos } from "@/hooks/useOmakasePrecio";
 
@@ -51,8 +52,9 @@ interface Experiencia {
 }
 
 // Experiencias FIJAS: siempre disponibles, no dependen de la lista de
-// especiales. Los días de acá son el respaldo: los del Kiku Libre salen del
-// dashboard (Configuración → Reservas → «Kiku Libre») y la base valida lo mismo.
+// especiales. Los días de acá son el respaldo: los del Omakase y los del Kiku
+// Libre salen del dashboard (Configuración → Reservas, un recuadro por
+// experiencia) y la base valida lo mismo.
 const FIJAS: Experiencia[] = [
   {
     id: "carta_abierta",
@@ -647,8 +649,9 @@ const ReservationFormV2 = ({ hideHeader = false }: Props) => {
   const [anticip, setAnticip] = useState<{ minMinutos: number; maxDias: number }>({ minMinutos: 0, maxDias: 30 });
   const omakasePrecio = useOmakasePrecio();
   const libreCfg = useLibreConfig();
-  // Días y turnos del Kiku Libre, cargados en el dashboard.
+  // Días y turnos del Kiku Libre y del Omakase, cargados en el dashboard.
   const libreHorario = useLibreHorario();
+  const omakaseHorario = useOmakaseHorario();
 
   // Experiencia
   // Si la URL trae ?experiencia=..., la card llega pre-seleccionada
@@ -836,10 +839,14 @@ const ReservationFormV2 = ({ hideHeader = false }: Props) => {
   const cartaAbierta: Experiencia = diasNoche.length
     ? { ...experiencias[0], dias: diasNoche, diasLabel: diasToLabel(diasNoche) }
     : experiencias[0];
-  // El Kiku Libre se ofrece los días que diga el dashboard (y que tengan noche).
-  const diasLibre = diasDeKikuLibre(libreHorario.dias, diasNoche);
+  // El Kiku Libre y el Omakase se ofrecen los días que diga el dashboard (y que
+  // tengan noche).
+  const diasLibre = diasDeExperiencia(libreHorario.dias, diasNoche);
+  const diasOmakase = diasDeExperiencia(omakaseHorario.dias, diasNoche);
   const resto = experiencias.slice(1).map((x) =>
-    x.id === "kiku_libre" ? { ...x, dias: diasLibre, diasLabel: rangoDiasLargo(diasLibre, true) } : x,
+    x.id === "kiku_libre" ? { ...x, dias: diasLibre, diasLabel: rangoDiasLargo(diasLibre, true) }
+      : x.id === "omakase" ? { ...x, dias: diasOmakase, diasLabel: rangoDiasLargo(diasOmakase, true) }
+      : x,
   );
   // Lista final de tarjetas: la de mediodía va segunda, después de carta abierta.
   const experienciasTodo: Experiencia[] = cardMediodia
@@ -869,7 +876,7 @@ const ReservationFormV2 = ({ hideHeader = false }: Props) => {
   // Si la fecha actual no es un día válido para la experiencia (o es dom/lun),
   // la corregimos automáticamente a la primera fecha válida. También cuando
   // cambian los días permitidos: los del dashboard llegan un instante después
-  // de abrir el form (p. ej. /reservar?experiencia=kiku_libre).
+  // de abrir el form (p. ej. /reservar?experiencia=kiku_libre u omakase).
   const allowedKey = allowedWeekdays.join(",");
   useEffect(() => {
     if (!allowedWeekdays.includes(weekdayOf(date))) {
@@ -909,8 +916,10 @@ const ReservationFormV2 = ({ hideHeader = false }: Props) => {
   // Bloqueado para ESTE grupo si no entran sus comensales en lo que queda.
   const omakaseBloqueado = isOmakase && slots.length > 0 && omakaseLibres < peopleInt;
 
-  // Turnos del día que valen para el Kiku Libre (ver kikuLibreHorario.ts).
-  const turnosLibreDelDia = turnosDeKikuLibre(horariosDelDia(date), [...mediodiaSet], libreHorario.slots);
+  // Turnos del día que valen para el Kiku Libre y para el Omakase (ver
+  // experienciasHorario.ts).
+  const turnosLibreDelDia = turnosDeExperiencia(horariosDelDia(date), [...mediodiaSet], libreHorario.slots);
+  const turnosOmakaseDelDia = turnosDeExperiencia(horariosDelDia(date), [...mediodiaSet], omakaseHorario.slots);
 
   const horariosDisponibles = horariosDelDia(date)
     // Turnos que ya pasaron o están demasiado cerca (anticipación mínima del dashboard).
@@ -918,8 +927,10 @@ const ReservationFormV2 = ({ hideHeader = false }: Props) => {
     .filter((t) => cupoLibreEnSlot(t) >= peopleInt)
     // Con la tarjeta Kiku Mediodía elegida, solo se ofrecen turnos de mediodía.
     .filter((t) => !isMediodiaExp || mediodiaSet.has(t))
-    // El Kiku Libre: solo turnos de noche y, si el dashboard eligió algunos, esos.
-    .filter((t) => tipo !== "kiku_libre" || turnosLibreDelDia.includes(t));
+    // El Kiku Libre y el Omakase: solo turnos de noche y, si el dashboard eligió
+    // algunos, esos.
+    .filter((t) => tipo !== "kiku_libre" || turnosLibreDelDia.includes(t))
+    .filter((t) => !isOmakase || turnosOmakaseDelDia.includes(t));
 
   const sinCupoEnFecha = horariosDisponibles.length === 0;
   // Hoy sin turnos porque ya pasaron todos (no por falta de lugar): no tiene

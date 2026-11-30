@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { LIBRE_HORARIO_FALLBACK, parseLibreHorario, type LibreHorario } from "@/lib/kikuLibreHorario";
+import { LIBRE_HORARIO_FALLBACK, parseLibreHorario, type LibreHorario } from "@/lib/experienciasHorario";
 
 /**
  * Días, turnos y renglón de horario del Kiku Libre, leídos de

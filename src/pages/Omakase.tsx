@@ -6,6 +6,9 @@ import NavbarV2 from "@/components/kiku-v2/NavbarV2";
 import FooterV2 from "@/components/kiku-v2/FooterV2";
 import { useLenisScroll } from "@/hooks/useLenisScroll";
 import { useOmakasePrecio, formatPesos } from "@/hooks/useOmakasePrecio";
+import { useOmakaseHorario } from "@/hooks/useOmakaseHorario";
+import { renglonOmakase } from "@/lib/experienciasHorario";
+import { rangoDiasLargo } from "@/lib/diasAbiertos";
 
 import omakaseHero from "@/assets/omakase-hero.webp";
 import omakase1 from "@/assets/omakase-1.webp";
@@ -105,6 +108,8 @@ const PASOS = [
 const Omakase = () => {
   useLenisScroll();
   const omakasePrecio = useOmakasePrecio();
+  // Días y renglón de horario: Configuración → Reservas → «Omakase» del dashboard.
+  const omakaseHorario = useOmakaseHorario();
 
   useEffect(() => {
     document.body.classList.add("v2-root");
@@ -402,7 +407,7 @@ const Omakase = () => {
                 Efectivo o transferencia · Consultar por otro medio de pago
               </p>
               <p className="text-[13px] v2-text-dim">
-                Viernes y sábado · Hasta 6 personas por reserva
+                {renglonOmakase(rangoDiasLargo(omakaseHorario.dias, true), omakaseHorario.texto)}
               </p>
             </div>
           </Reveal>
